@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Map Puzzle</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; font-family: Georgia, serif; background: #fff; }
+#tray { display: grid; grid-template-columns: repeat(17, minmax(65px, 1fr)); gap: 6px; overflow-x: auto; padding: 8px 0 16px; }
+.slot { height: 48px; min-width: 0; }
+.tile { background: #FAEFD0; border: 1px solid #b8aa85; width: 100%; height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 12px; cursor: grab; touch-action: none; user-select: none; }
+#map { position: relative; width: 100%; margin: auto; background: #e3e8df; }
+#map img { display: block; width: 100%; height: auto; }
+#map.missing { aspect-ratio: 16 / 9; }
+#map.missing::before { content: 'Map placeholder — add assets/map.jpg'; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: #657064; }
+#map.missing img { display: none; }
+.tile.dragging { position: fixed; z-index: 1000; pointer-events: none; cursor: grabbing; }
+.tile.placed { position: absolute; transform: translate(-50%, -50%); width: clamp(65px, 5.5vw, 120px); cursor: default; }
+.target { position: absolute; transform: translate(-50%, -50%); width: 20px; height: 20px; border: 2px dashed #735e40; border-radius: 50%; pointer-events: none; }
+footer { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+button { padding: 8px 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="tray"></div>
+<div id="map"><img src="assets/World_Map_from_the_Atlas_of_the_USSR_published_in_1928.jpg" alt="1928 Soviet Map"></div>
+<footer><span id="status" aria-live="polite"></span><button id="reset">Reset map</button></footer>
+<script>
+// EDIT THESE: x and y are percentages from the map's top-left corner.
+const places = [
+  { label: 'Place 1', x: 12, y: 18 },
+  { label: 'Place 2', x: 29, y: 12 },
+  { label: 'Place 3', x: 46, y: 20 },
+  { label: 'Place 4', x: 64, y: 13 },
+  { label: 'Place 5', x: 83, y: 20 },
+  { label: 'Place 6', x: 18, y: 36 },
+  { label: 'Place 7', x: 37, y: 39 },
+  { label: 'Place 8', x: 57, y: 35 },
+  { label: 'Place 9', x: 78, y: 40 },
+  { label: 'Place 10', x: 10, y: 58 },
+  { label: 'Place 11', x: 30, y: 60 },
+  { label: 'Place 12', x: 50, y: 56 },
+  { label: 'Place 13', x: 70, y: 61 },
+  { label: 'Place 14', x: 89, y: 58 },
+  { label: 'Place 15', x: 22, y: 82 },
+  { label: 'Place 16', x: 49, y: 83 },
+  { label: 'Place 17', x: 77, y: 82 }
+];
+const showTargets = true; // Set true while positioning targets.
+const snapRadius = 35; // pixels
+const tray = document.querySelector('#tray');
+const map = document.querySelector('#map');
+const img = map.querySelector('img');
+img.addEventListener('error', () => map.classList.add('missing'));
+if (img.complete && !img.naturalWidth) map.classList.add('missing');
+let count = 0, active = null;
+function updateStatus() {
+  document.querySelector('#status').textContent = count === places.length ? 'Map complete!' : `${count} / ${places.length} placed`;
+}
+function initialize() {
+  if (active) finish(null, true);
+  tray.replaceChildren();
+  map.querySelectorAll('.tile, .target').forEach(el => el.remove());
+  count = 0;
+  places.forEach(place => {
+    const slot = document.createElement('div');
+    slot.className = 'slot';
+    const tile = document.createElement('div');
+    tile.className = 'tile';
+    tile.textContent = place.label;
+    slot.append(tile); tray.append(slot);
+    tile.addEventListener('pointerdown', e => {
+      if (active || tile.classList.contains('placed') || e.button !== 0) return;
+      e.preventDefault();
+      const r = tile.getBoundingClientRect();
+      active = { tile, slot, place, id: e.pointerId, dx: e.clientX-r.left, dy: e.clientY-r.top };
+      document.body.append(tile);
+      tile.classList.add('dragging');
+      Object.assign(tile.style, { width: r.width+'px', height: r.height+'px', left: r.left+'px', top: r.top+'px' });
+    });
+    if (showTargets) {
+      const target = document.createElement('div'); target.className = 'target';
+      target.style.left = place.x+'%'; target.style.top = place.y+'%'; map.append(target);
+    }
+  });
+  updateStatus();
+}
+window.addEventListener('pointermove', e => {
+  if (!active || e.pointerId !== active.id) return;
+  active.tile.style.left = e.clientX-active.dx+'px';
+  active.tile.style.top = e.clientY-active.dy+'px';
+});
+function finish(e, cancel = false) {
+  if (!active || (e && e.pointerId !== active.id)) return;
+  const {tile, slot, place} = active;
+  const r = map.getBoundingClientRect();
+  const t = tile.getBoundingClientRect();
+  const x = r.left + r.width * place.x/100;
+  const y = r.top + r.height * place.y/100;
+  const correct = !cancel && Math.hypot(t.left+t.width/2-x, t.top+t.height/2-y) <= snapRadius;
+  tile.classList.remove('dragging'); tile.removeAttribute('style');
+  if (correct) {
+    tile.classList.add('placed'); map.append(tile);
+    tile.style.left = place.x+'%'; tile.style.top = place.y+'%'; count++;
+  } else slot.append(tile);
+  active = null; updateStatus();
+}
+window.addEventListener('pointerup', e => finish(e));
+window.addEventListener('pointercancel', e => finish(e, true));
+window.addEventListener('blur', () => finish(null, true));
+document.querySelector('#reset').addEventListener('click', initialize);
+// Click the map while configuring to log percentage coordinates.
+map.addEventListener('click', e => {
+  if (!showTargets || e.target.closest('.tile')) return;
+  const r = map.getBoundingClientRect();
+  console.log(`x: ${((e.clientX-r.left)/r.width*100).toFixed(2)}, y: ${((e.clientY-r.top)/r.height*100).toFixed(2)}`);
+});
+initialize();
+</script>
+</body>
+</html>
