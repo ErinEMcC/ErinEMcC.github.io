@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Map puzzle</title><style>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Archive Quest</title><style>
 *{box-sizing:border-box}body{margin:0;padding:16px;font:14px Georgia,serif;background:#fffdf5;color:#493c28}#tray{display:flex;gap:5px;overflow-x:auto;padding:8px 0 12px}.slot{flex:1 0 100px;height:54px}.tile{background:#FAEFD0;border:1px solid #9d8962;color:#493c28;font:inherit;font-size:12px;text-align:center;padding:5px;width:100%;height:54px;cursor:grab;touch-action:none;user-select:none}.drag{position:fixed;z-index:100;pointer-events:none;opacity:.92}.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}button{cursor:pointer}#viewport{height:auto;overflow:hidden;border:1px solid #b6a582;position:relative}#map{position:relative;width:100%;line-height:0}#map img{width:100%;display:block}#overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.placed{position:absolute;width:max-content;max-width:140px;height:auto;min-height:24px;transform:translate(-50%,-50%);cursor:default;z-index:2;pointer-events:none;line-height:1.2}.hint{font-size:12px}.selected{outline:2px solid #8b542c}#status{margin-left:auto}
-</style><div id="tray"></div><div class="tools"><button id="reset">Reset</button><span id="status" aria-live="polite"></span></div><p class="hint">Drag a label onto its city, or select a label and click the map.</p><div id="viewport"><div id="map"><img draggable="false" src="assets/World_Map_from_the_Atlas_of_the_USSR_published_in_1928.jpg" alt="USSR World Map 1928"><svg id="overlay"></svg></div></div><script>
+</style><div id="tray"></div><div class="tools"><button id="reset">Reset</button><span id="status" aria-live="polite"></span></div><p class="hint">Get your Samizdat to The Archive.</p><div id="viewport"><div id="map"><img draggable="false" src="assets/World_Map_from_the_Atlas_of_the_USSR_published_in_1928.jpg" alt="USSR World Map 1928"><svg id="overlay"></svg></div></div><script>
 const places=[
   {
     "label": "Stanford, CA, USA",
@@ -78,7 +78,7 @@ const places=[
     "y": 37.5375
   }
 ];
-const showTargets=false; // true reveals target dots and logs clicked coordinates
+const showTargets=true; // true reveals target dots and logs clicked coordinates
 const tray=document.querySelector('#tray'),map=document.querySelector('#map'),view=document.querySelector('#viewport'),svg=document.querySelector('#overlay');let active=null,selected=null,done=new Set();const slots=[];const tiles=[];
 function status(){document.querySelector('#status').textContent=done.size===places.length?'Map complete!':`${done.size} / ${places.length} placed`;}
 function select(i){selected=i;tiles.forEach((t,j)=>t.classList.toggle('selected',i===j));}
